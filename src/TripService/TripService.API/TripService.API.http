@@ -1,0 +1,6 @@
+@TripService.API_HostAddress = http://localhost:5285
+
+GET {{TripService.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
