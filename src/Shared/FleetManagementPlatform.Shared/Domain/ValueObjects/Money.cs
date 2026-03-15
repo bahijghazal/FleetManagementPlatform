@@ -1,4 +1,7 @@
-﻿namespace DefaultNamespace;
+﻿using FleetManagementPlatform.Shared.Domain.Base;
+
+
+namespace FleetManagementPlatform.Shared.Domain.ValueObjects;
 
 public sealed class Money : ValueObject
 {
