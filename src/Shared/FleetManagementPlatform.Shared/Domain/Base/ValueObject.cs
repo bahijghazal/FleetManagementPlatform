@@ -12,7 +12,7 @@ public abstract class ValueObject // For objects that are defined by their value
 	{
 		if(obj is null || obj.GetType() != GetType()) return false;
 		// return a bool of the comparison between two fields(Equality Components)
-		return GetEqualityComponents().SequenceEqual(other.GetEqualityComponents());
+		return GetEqualityComponents().SequenceEqual(((ValueObject)obj).GetEqualityComponents());
 	}
 	
 	public override int GetHashCode()
