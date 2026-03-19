@@ -1,29 +1,62 @@
-using FleetService.Infrastructure.Persistence; 
+using FleetManagementPlatform.Shared.Middleware;
+using FleetService.Infrastructure;
+using FleetService.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
+using Serilog;
+using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+// Serilog
+Log.Logger = new LoggerConfiguration()
+	.MinimumLevel.Information()
+	.MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+	.Enrich.FromLogContext()
+	.Enrich.WithCorrelationId()
+	.WriteTo.Console(outputTemplate:
+		"[{Timestamp:HH:mm:ss} {Level:u3}] {CorrelationId} {Message:lj}{NewLine}{Exception}")
+	.CreateLogger();
+builder.Host.UseSerilog();
+
+// Services
+builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
 
+// Swagger
+builder.Services.AddSwaggerGen(c =>
+{
+	c.SwaggerDoc("v1", new OpenApiInfo { Title = "Fleet Service API", Version = "v1" });
+});
 
-builder.Services.AddDbContext<FleetDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("FleetDb")));
+// Infrastructure fron DependencyInjection
+builder.Services.AddInfrastructure(builder.Configuration);
+
+// Health Checks
+builder.Services.AddHealthChecks()
+    .AddNpgSql(
+        builder.Configuration.GetConnectionString("FleetDb")!,
+        name: "postgresql",
+        tags: new[] { "db" })
+    .AddRabbitMQ(
+        name: "rabbitmq",
+        tags: new[] { "messaging" });
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+
+using (var scope = app.Services.CreateScope())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+	var db = scope.ServiceProvider.GetRequiredService<FleetDbContext>();
+	db.Database.Migrate();
 }
 
-app.UseHttpsRedirection();
+app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
+app.UseSwagger();
+app.UseSwaggerUI();
 
+app.MapControllers();
+app.MapHealthChecks("/health");
 
 app.Run();
-
