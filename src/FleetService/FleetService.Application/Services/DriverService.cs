@@ -49,6 +49,15 @@ public sealed class DriverService : IDriverService
 
         await _driverRepo.AddAsync(driver, ct);
         await _unitOfWork.SaveChangesAsync(ct);
+        
+        await _eventPublisher.PublishAsync(new
+        {
+            DriverId = driver.Id,
+            OldStatus = driver.Status.ToString(),
+            NewStatus = driver.Status.ToString(),
+            OccurredOn = DateTime.UtcNow
+        }, "fleet.driver.status_changed", ct);
+        
         _logger.LogInformation("Driver {DriverId} created", driver.Id);
         
         return DriverMapper.ToResponse(driver);

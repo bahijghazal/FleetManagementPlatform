@@ -125,7 +125,13 @@ public sealed class VehicleService : IVehicleService
         {
             if (domainEvent is VehicleStatusChangedEvent e)
             {
-                await _eventPublisher.PublishAsync(new { e.VehicleId, e.OldStatus, e.NewStatus, e.OccurredOn }, "fleet.vehicle.status_changed", ct);
+                await _eventPublisher.PublishAsync(new
+                {
+                    VehicleId = e.VehicleId,
+                    OldStatus = e.OldStatus.ToString(), 
+                    NewStatus = e.NewStatus.ToString(), 
+                    OccurredOn = e.OccurredOn
+                }, "fleet.vehicle.status_changed", ct);
             }
         }
         vehicle.ClearDomainEvents();
