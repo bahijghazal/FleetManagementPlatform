@@ -1,8 +1,10 @@
 ﻿using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.Authorization;
 
 namespace TripService.Infrastructure.Hubs;
 
+[Authorize]
 public sealed class TripTrackingHub : Hub
 {
 	private readonly ILogger<TripTrackingHub> _logger;
@@ -12,6 +14,7 @@ public sealed class TripTrackingHub : Hub
 
 
 	// This one will be for admins and dispatchers to receive updates for trips
+	[Authorize(Roles = "Admin,Dispatcher,FleetManager")]
 	public async Task SubscribeToTrip(Guid tripId)
 	{
 		await Groups.AddToGroupAsync(Context.ConnectionId, $"trip_{tripId}");
