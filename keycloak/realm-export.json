@@ -1,0 +1,54 @@
+﻿{
+  "realm": "fleet",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "fleet-service",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true
+    },
+    {
+      "clientId": "trip-service",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true
+    }
+  ],
+  "roles": {
+    "realm": [
+      { "name": "Admin" },
+      { "name": "FleetManager" },
+      { "name": "Dispatcher" },
+      { "name": "Driver" }
+    ]
+  },
+  "users": [
+    {
+      "username": "admin_user",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "admin123", "temporary": false }],
+      "realmRoles": ["Admin"]
+    },
+    {
+      "username": "fleet_manager",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "fleet123", "temporary": false }],
+      "realmRoles": ["FleetManager"]
+    },
+    {
+      "username": "dispatcher",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "dispatch123", "temporary": false }],
+      "realmRoles": ["Dispatcher"]
+    },
+    {
+      "username": "driver_user",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "driver123", "temporary": false }],
+      "realmRoles": ["Driver"]
+    }
+  ]
+}

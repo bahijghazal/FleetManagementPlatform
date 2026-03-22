@@ -64,9 +64,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
-            ValidIssuer = keycloakSettings["Authority"],
+            ValidIssuers = new[]
+            {
+                "http://localhost:8180/realms/fleet",
+                "http://host.docker.internal:8180/realms/fleet",
+                "http://keycloak:8080/realms/fleet"
+            },
             ValidateAudience = true,
-            ValidAudiences = new[] { "fleet-service", "account" },
+            ValidAudiences = new[] { "trip-service", "fleet-service", "account" },
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromMinutes(5),
             RoleClaimType = "roles"

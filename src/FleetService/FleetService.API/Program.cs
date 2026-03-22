@@ -11,7 +11,6 @@ using System.IdentityModel.Tokens.Jwt;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Serilog
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Information()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
@@ -23,11 +22,9 @@ Log.Logger = new LoggerConfiguration()
 
 builder.Host.UseSerilog();
 
-// Services
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
-// Swagger with JWT support
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "Fleet Service API", Version = "v1" });
@@ -52,62 +49,61 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// Keycloak JWT Authentication
 var keycloakSettings = builder.Configuration.GetSection("Keycloak");
-// Disable claim type remapping
 JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
-{
-    options.Authority = keycloakSettings["Authority"];
-    options.Audience = keycloakSettings["Audience"];
-    options.RequireHttpsMetadata = false;
-    options.TokenValidationParameters = new TokenValidationParameters
     {
-        ValidateIssuer = true,
-        ValidIssuer = keycloakSettings["Authority"],
-        ValidateAudience = true,
-        ValidAudiences = new[] { "fleet-service", "account" },
-        ValidateLifetime = true,
-        ClockSkew = TimeSpan.FromMinutes(5),
-        RoleClaimType = "roles"
-    };
-
-    options.Events = new JwtBearerEvents
-    {
-        OnAuthenticationFailed = ctx =>
+        options.Authority = keycloakSettings["Authority"];
+        options.Audience = keycloakSettings["Audience"];
+        options.RequireHttpsMetadata = false;
+        options.TokenValidationParameters = new TokenValidationParameters
         {
-            Console.WriteLine($"AUTH FAILED: {ctx.Exception.GetType().Name}: {ctx.Exception.Message}");
-            if (ctx.Exception.InnerException != null)
-                Console.WriteLine($"Inner: {ctx.Exception.InnerException.Message}");
-            return Task.CompletedTask;
-        },
-        OnTokenValidated = ctx =>
+            ValidateIssuer = true,
+            ValidIssuers = new[]
+            {
+                "http://localhost:8180/realms/fleet",
+                "http://host.docker.internal:8180/realms/fleet",
+                "http://keycloak:8080/realms/fleet"
+            },
+            ValidateAudience = true,
+            ValidAudiences = new[] { "fleet-service", "account" },
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(5),
+            RoleClaimType = "roles"
+        };
+        options.Events = new JwtBearerEvents
         {
-            Console.WriteLine($"TOKEN VALID: {ctx.Principal?.Identity?.Name}");
-            return Task.CompletedTask;
-        },
-        OnChallenge = ctx =>
-        {
-            Console.WriteLine($"CHALLENGE: {ctx.Error} - {ctx.ErrorDescription}");
-            return Task.CompletedTask;
-        },
-        OnForbidden = ctx =>
-        {
-            Console.WriteLine($"FORBIDDEN: 403 returned");
-            return Task.CompletedTask;
-        }
-    };
-});
+            OnAuthenticationFailed = ctx =>
+            {
+                Console.WriteLine($"AUTH FAILED: {ctx.Exception.GetType().Name}: {ctx.Exception.Message}");
+                if (ctx.Exception.InnerException != null)
+                    Console.WriteLine($"Inner: {ctx.Exception.InnerException.Message}");
+                return Task.CompletedTask;
+            },
+            OnTokenValidated = ctx =>
+            {
+                Console.WriteLine($"TOKEN VALID: {ctx.Principal?.Identity?.Name}");
+                return Task.CompletedTask;
+            },
+            OnChallenge = ctx =>
+            {
+                Console.WriteLine($"CHALLENGE: {ctx.Error} - {ctx.ErrorDescription}");
+                return Task.CompletedTask;
+            },
+            OnForbidden = ctx =>
+            {
+                Console.WriteLine($"FORBIDDEN: 403 returned");
+                return Task.CompletedTask;
+            }
+        };
+    });
 
 builder.Services.AddAuthorization();
-
-// Infrastructure
 builder.Services.AddInfrastructure(builder.Configuration);
 
-// Health Checks
 builder.Services.AddHealthChecks()
     .AddNpgSql(
         builder.Configuration.GetConnectionString("FleetDb")!,
@@ -120,7 +116,6 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-// Auto-migrate on startup
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<FleetDbContext>();
