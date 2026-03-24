@@ -9,6 +9,10 @@ using TripService.Application.Services;
 using TripService.Domain.Entities;
 using TripService.Domain.Enums;
 using TripService.Domain.Repositories;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using TripService.Application.Pricing;
+using TripService.Application.Pricing.Strategies;
 using Xunit;
 
 namespace TripService.Tests.Application;
@@ -30,6 +34,7 @@ public sealed class TripAppServiceTests
         _uowMock.Object,
         _publisherMock.Object,
         _notifierMock.Object,
+        BuildCostCalculator(),
         _loggerMock.Object);
 
     private static Trip CreateAssignedTrip(out Guid vehicleId, out Guid driverId)
@@ -42,6 +47,21 @@ public sealed class TripAppServiceTests
         trip.AssignVehicleAndDriver(vehicleId, driverId);
         return trip;
     }
+    private static TripCostCalculator BuildCostCalculator()
+    {
+        var opts = Options.Create(new PricingSettings());
+        var strategies = new ICostCalculationStrategy[]
+        {
+            new BaseRateStrategy(opts),
+            new MinimumFareStrategy(opts),
+            new PeakHourSurchargeStrategy(opts)
+        };
+        return new TripCostCalculator(
+            strategies,
+            opts,
+            NullLogger<TripCostCalculator>.Instance);
+    }
+
 
     [Fact]
     public async Task CreateAsync_ShouldReturnTripInRequestedStatus()

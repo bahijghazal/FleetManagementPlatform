@@ -14,7 +14,11 @@ public sealed record RecordLocationRequest(
 	string Address,
 	decimal? SpeedKmh);
 
-public sealed record InvoiceTripRequest(decimal Amount, string Currency);
+public sealed record CalculateAndInvoiceTripRequest();
+public sealed record TripInvoiceResponse(
+	Guid TripId,
+	CostBreakdownDto Breakdown,
+	TripResponse Trip);
 
 public sealed record TripLogResponse(
 	Guid Id,
@@ -44,3 +48,10 @@ public sealed record TripFilterRequest(
 	DateTime? From,
 	DateTime? To,
 	TripStatus? Status);
+	
+public sealed record StrategyContributionDto(string StrategyName, decimal Amount, string Currency);
+
+public sealed record CostBreakdownDto(
+	decimal TotalAmount,
+	string Currency,
+	IReadOnlyList<StrategyContributionDto> Contributions);

@@ -2,6 +2,8 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TripService.Application.Interfaces;
+using TripService.Application.Pricing;
+using TripService.Application.Pricing.Strategies;
 using TripService.Application.Services;
 using TripService.Domain.Repositories;
 using TripService.Infrastructure.Hubs;
@@ -26,6 +28,16 @@ public static class DependencyInjection
 		services.AddScoped<IVehicleCacheRepository, VehicleCacheRepository>();
 		services.AddScoped<IDriverCacheRepository, DriverCacheRepository>();
 		services.AddScoped<IUnitOfWork, UnitOfWork>();
+		
+		services.Configure<PricingSettings>(
+			configuration.GetSection(PricingSettings.SectionName));
+		
+		services.AddScoped<ICostCalculationStrategy, BaseRateStrategy>();
+		services.AddScoped<ICostCalculationStrategy, MinimumFareStrategy>();
+		services.AddScoped<ICostCalculationStrategy, PeakHourSurchargeStrategy>();
+		
+		services.AddScoped<TripCostCalculator>();
+		
 
 		services.AddScoped<ITripService, TripAppService>();
 

@@ -1,5 +1,6 @@
 ﻿using FleetManagementPlatform.Shared.Domain.ValueObjects;
 using FleetManagementPlatform.Shared.Exceptions;
+using FleetService.Domain.Enums;
 using TripService.Application.DTOs;
 using TripService.Application.Interfaces;
 using TripService.Application.Mapping;
@@ -8,6 +9,7 @@ using TripService.Domain.Enums;
 using TripService.Domain.Events;
 using TripService.Domain.Repositories;
 using Microsoft.Extensions.Logging;
+using TripService.Application.Pricing;
 
 namespace TripService.Application.Services;
 
@@ -20,6 +22,7 @@ public sealed class TripAppService : ITripService
     private readonly IEventPublisher _eventPublisher;
     private readonly ITripTrackingNotifier _notifier;
     private readonly ILogger<TripAppService> _logger;
+    private readonly TripCostCalculator _costCalculator;
 
     public TripAppService(
         ITripRepository tripRepo,
@@ -28,6 +31,7 @@ public sealed class TripAppService : ITripService
         IUnitOfWork unitOfWork,
         IEventPublisher eventPublisher,
         ITripTrackingNotifier notifier,
+        TripCostCalculator costCalculator,
         ILogger<TripAppService> logger)
     {
         _tripRepo = tripRepo;
@@ -36,6 +40,7 @@ public sealed class TripAppService : ITripService
         _unitOfWork = unitOfWork;
         _eventPublisher = eventPublisher;
         _notifier = notifier;
+        _costCalculator = costCalculator;
         _logger = logger;
     }
 
@@ -143,18 +148,65 @@ public sealed class TripAppService : ITripService
 
     // Creating an invoice wrapping everything into invoice including Money
     // No events are published, we self contain billing here
-    public async Task<TripResponse> InvoiceAsync(Guid tripId, InvoiceTripRequest request, CancellationToken ct = default)
+    // public async Task<TripResponse> InvoiceAsync(Guid tripId, InvoiceTripRequest request, CancellationToken ct = default)
+    // {
+    //     var trip = await _tripRepo.GetByIdAsync(tripId, ct) ?? throw new TripNotFoundException(tripId);
+    //
+    //     var cost = new Money(request.Amount, request.Currency);
+    //     trip.Invoice(cost);
+    //     _tripRepo.Update(trip);
+    //     await _unitOfWork.SaveChangesAsync(ct);
+    //
+    //     _logger.LogInformation("Trip {TripId} invoiced for {Amount} {Currency}",
+    //         tripId, request.Amount, request.Currency);
+    //     return TripMapper.ToResponse(trip);
+    // }
+    public async Task<TripInvoiceResponse> InvoiceWithCalculatedCostAsync(
+        Guid tripId, CancellationToken ct = default)
     {
-        var trip = await _tripRepo.GetByIdAsync(tripId, ct) ?? throw new TripNotFoundException(tripId);
+        var trip = await _tripRepo.GetByIdAsync(tripId, ct)
+                   ?? throw new TripNotFoundException(tripId);
 
-        var cost = new Money(request.Amount, request.Currency);
-        trip.Invoice(cost);
+        if (trip.Status != TripStatus.Completed)
+            throw new InvalidTripOperationException(
+                $"Trip must be Completed before invoicing (current: {trip.Status}).");
+
+        if (!trip.VehicleId.HasValue)
+            throw new InvalidTripOperationException("Trip has no assigned vehicle.");
+
+        // Resolve vehicle type from the local read cache
+        var vehicleCache = await _vehicleCache.GetByIdAsync(trip.VehicleId.Value, ct);
+        var vehicleType = vehicleCache is not null
+                          && Enum.TryParse<VehicleType>(vehicleCache.Type, ignoreCase: true, out var parsed)
+            ? parsed
+            : VehicleType.Sedan; // safe default
+
+        var context = new CostCalculationContext
+        {
+            DistanceKm    = trip.DistanceKm ?? 0m,
+            VehicleType   = vehicleType,
+            StartTimeUtc  = trip.StartTime ?? trip.EndTime!.Value,
+            EndTimeUtc    = trip.EndTime!.Value
+        };
+
+        var (total, breakdown) = _costCalculator.Calculate(context);
+
+        trip.Invoice(total);
         _tripRepo.Update(trip);
         await _unitOfWork.SaveChangesAsync(ct);
 
-        _logger.LogInformation("Trip {TripId} invoiced for {Amount} {Currency}",
-            tripId, request.Amount, request.Currency);
-        return TripMapper.ToResponse(trip);
+        _logger.LogInformation(
+            "Trip {TripId} invoiced: {Amount} {Currency}",
+            tripId, total.Amount, total.Currency);
+
+        var breakdownDto = new CostBreakdownDto(
+            breakdown.TotalAmount,
+            breakdown.Currency,
+            breakdown.Contributions
+                .Select(c => new StrategyContributionDto(c.StrategyName, c.Amount, c.Currency))
+                .ToList());
+
+        return new TripInvoiceResponse(tripId, breakdownDto, TripMapper.ToResponse(trip));
     }
 
     public async Task<TripLogResponse> RecordLocationAsync(

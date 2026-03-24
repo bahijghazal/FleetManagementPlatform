@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\TripService.Domain\TripService.Domain.csproj" />
     <ProjectReference Include="..\..\Shared\FleetManagementPlatform.Shared\FleetManagementPlatform.Shared.csproj" />
+    <ProjectReference Include="..\..\FleetService\FleetService.Domain\FleetService.Domain.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

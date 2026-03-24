@@ -71,11 +71,19 @@ public sealed class TripsController : ControllerBase
         return Ok(result);
     }
 
+    // [HttpPost("{id:guid}/invoice")]
+    // [Authorize(Roles = "Admin,Dispatcher")]
+    // public async Task<IActionResult> Invoice(Guid id, [FromBody] InvoiceTripRequest request, CancellationToken ct)
+    // {
+    //     var result = await _tripService.InvoiceAsync(id, request, ct);
+    //     return Ok(result);
+    // }
+    
     [HttpPost("{id:guid}/invoice")]
     [Authorize(Roles = "Admin,Dispatcher")]
-    public async Task<IActionResult> Invoice(Guid id, [FromBody] InvoiceTripRequest request, CancellationToken ct)
+    public async Task<IActionResult> Invoice(Guid id, CancellationToken ct)
     {
-        var result = await _tripService.InvoiceAsync(id, request, ct);
+        var result = await _tripService.InvoiceWithCalculatedCostAsync(id, ct);
         return Ok(result);
     }
 
