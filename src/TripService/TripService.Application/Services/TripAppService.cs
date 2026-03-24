@@ -148,19 +148,19 @@ public sealed class TripAppService : ITripService
 
     // Creating an invoice wrapping everything into invoice including Money
     // No events are published, we self contain billing here
-    // public async Task<TripResponse> InvoiceAsync(Guid tripId, InvoiceTripRequest request, CancellationToken ct = default)
-    // {
-    //     var trip = await _tripRepo.GetByIdAsync(tripId, ct) ?? throw new TripNotFoundException(tripId);
-    //
-    //     var cost = new Money(request.Amount, request.Currency);
-    //     trip.Invoice(cost);
-    //     _tripRepo.Update(trip);
-    //     await _unitOfWork.SaveChangesAsync(ct);
-    //
-    //     _logger.LogInformation("Trip {TripId} invoiced for {Amount} {Currency}",
-    //         tripId, request.Amount, request.Currency);
-    //     return TripMapper.ToResponse(trip);
-    // }
+    public async Task<TripResponse> InvoiceAsync(Guid tripId, InvoiceTripRequest request, CancellationToken ct = default)
+    {
+        var trip = await _tripRepo.GetByIdAsync(tripId, ct) ?? throw new TripNotFoundException(tripId);
+    
+        var cost = new Money(request.Amount, request.Currency);
+        trip.Invoice(cost);
+        _tripRepo.Update(trip);
+        await _unitOfWork.SaveChangesAsync(ct);
+    
+        _logger.LogInformation("Trip {TripId} invoiced for {Amount} {Currency}",
+            tripId, request.Amount, request.Currency);
+        return TripMapper.ToResponse(trip);
+    }
     public async Task<TripInvoiceResponse> InvoiceWithCalculatedCostAsync(
         Guid tripId, CancellationToken ct = default)
     {

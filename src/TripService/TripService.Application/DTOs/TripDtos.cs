@@ -15,6 +15,7 @@ public sealed record RecordLocationRequest(
 	decimal? SpeedKmh);
 
 public sealed record CalculateAndInvoiceTripRequest();
+public sealed record InvoiceTripRequest(decimal Amount, string Currency);
 public sealed record TripInvoiceResponse(
 	Guid TripId,
 	CostBreakdownDto Breakdown,

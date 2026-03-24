@@ -11,6 +11,6 @@ public interface ITripService
 	Task<TripResponse> StartAsync(Guid tripId, CancellationToken ct = default);
 	Task<TripResponse> CompleteAsync(Guid tripId, CancellationToken ct = default);
 	Task<TripInvoiceResponse> InvoiceWithCalculatedCostAsync(Guid tripId, CancellationToken ct = default);
-	// Task<TripResponse> InvoiceAsync(Guid tripId, InvoiceTripRequest request, CancellationToken ct = default);
+	Task<TripResponse> InvoiceAsync(Guid tripId, InvoiceTripRequest request, CancellationToken ct = default);
 	Task<TripLogResponse> RecordLocationAsync(Guid tripId, RecordLocationRequest request, CancellationToken ct = default);
 }
