@@ -72,7 +72,7 @@ public sealed class TripsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/invoice/manual")]
-    [Authorize(Roles = "Admin,Dispatcher")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Invoice(Guid id, [FromBody] InvoiceTripRequest request, CancellationToken ct)
     {
         var result = await _tripService.InvoiceAsync(id, request, ct);
